@@ -36,3 +36,19 @@
 1. 更多接口使用说明，请参考 [wiki 文档](https://github.com/Wechat-Group/weixin-java-tools/wiki/%E5%BE%AE%E4%BF%A1%E6%94%AF%E4%BB%98)
 ## 多商户：
 - 请切换分支`multiple`来查看多商户的示例代码。
+
+## 统一支付状态查询：
+提供一个统一入口查询微信支付订单状态，屏蔽 V2/V3 返回结构差异，便于快速测试。
+
+- 路径：`GET /pay/unified/queryStatus`（自动纳入 Swagger `pay` 分组：`http://localhost:8080/swagger-ui.html`）
+- 参数：
+  - `outTradeNo`：商户订单号，与 `transactionId` 二选一；
+  - `transactionId`：微信支付订单号，两者同时提供时优先使用；
+  - `version`：可选，`v3`（默认）或 `v2`，大小写不敏感。
+- 示例：
+```bash
+curl "http://localhost:8080/pay/unified/queryStatus?outTradeNo=TEST001&version=v3"
+curl "http://localhost:8080/pay/unified/queryStatus?transactionId=4200000000000000000000000000&version=v2"
+```
+- 返回：`code=0` 为查询成功，`paid` 表示是否已支付成功（SUCCESS/REFUND 为 true），`tradeState` 为原始交易状态；`totalAmount` 单位为分，V2/V3 均保持 SDK 原义不换算，`successTime` 原样透传（V3 为 RFC3339，V2 为 `yyyyMMddHHmmss`）。参数非法返回 `400 INVALID_PARAM`，微信支付查询异常返回 `502 PAY_QUERY_FAILED`。
+- 测试：`mvn test` 运行 MockMvc 自动化测试（使用 `@MockBean WxPayService`，无需真实商户凭据）；`mvn clean package -Dmaven.test.skip=true` 保持原 CI 构建方式。
